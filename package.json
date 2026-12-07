@@ -1,0 +1,10 @@
+﻿{
+  "name": "mag-check-pro",
+  "version": "2.0.0",
+  "description": "Radar Magnetique Court-Circuit, Stethoscope Disque Dur & Reparation PC",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

@@ -1,0 +1,170 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mag-Check Pro v2.0</title>
+    <style>
+        :root { --bg: #090d16; --card: #111827; --accent: #f59e0b; --green: #10b981; --red: #ef4444; --blue: #38bdf8; --text: #f8fafc; }
+        body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
+        .header { text-align: center; padding: 8px 0; border-bottom: 1px solid #1f2937; }
+        h1 { margin: 0; font-size: 1.4rem; color: var(--accent); }
+        .tabs { display: flex; gap: 6px; margin-top: 10px; }
+        .tab { flex: 1; padding: 10px 4px; background: #1f2937; color: #9ca3af; border: none; border-radius: 8px; font-weight: bold; font-size: 0.78rem; cursor: pointer; }
+        .tab.active { background: var(--accent); color: #090d16; }
+        .panel { display: none; background: var(--card); border-radius: 14px; padding: 14px; margin-top: 10px; border: 1px solid #1f2937; }
+        .panel.active { display: block; }
+        .gauge { font-size: 2.2rem; font-weight: bold; text-align: center; padding: 14px; border-radius: 12px; background: #030712; border: 2px solid var(--blue); color: var(--blue); margin: 8px 0; }
+        .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: bold; cursor: pointer; margin-top: 8px; color: #090d16; background: var(--accent); }
+        .btn-green { background: var(--green); }
+        .btn-red { background: var(--red); color: white; }
+        .action-box { background: #030712; padding: 12px; border-radius: 10px; border-left: 4px solid var(--green); margin-top: 10px; font-size: 0.86rem; line-height: 1.4; }
+        input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151; background: #030712; color: white; margin-top: 8px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚡ Mag-Check Pro v2.0</h1>
+        <p style="margin:2px 0 0; font-size:0.75rem; color:#9ca3af;">Radar Court-Circuit • Stéthoscope Disque & Réparation Active</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="ouvrirOnglet(0)">🧲 Radar & Câble</button>
+        <button class="tab" onclick="ouvrirOnglet(1)">🎧 Disque & Ventilo</button>
+        <button class="tab" onclick="ouvrirOnglet(2)">🛠️ Réparation & Reçu</button>
+    </div>
+
+    <div id="p0" class="panel active">
+        <div id="mag-val" class="gauge">0 µT</div>
+        <div id="mag-verdict" style="text-align:center; font-weight:bold; color:#fde68a;">Approchez l'arrière du téléphone du chargeur, câble ou carte mère</div>
+        <button id="btn-mag" class="btn" onclick="basculerRadar()">📡 Activer le Radar Sonore & Magnétique</button>
+        <div id="mag-action" class="action-box">
+            <strong>💡 Protocole d'Action :</strong><br>
+            • <strong>&lt; 55 µT :</strong> Fil coupé ou chargeur mort (Vérifiez la prise secteur ou coupez/soudez là où le signal chute).<br>
+            • <strong>60 - 180 µT :</strong> Courant normal actif (Chargeur/Bobine OK).<br>
+            • <strong>&gt; 220 µT :</strong> Court-circuit franc ou surconsommation sur composant !
+        </div>
+    </div>
+
+    <div id="p1" class="panel">
+        <div id="audio-val" class="gauge" style="border-color:var(--green); color:var(--green);">0 dB • Prêt</div>
+        <div id="audio-verdict" style="text-align:center; font-weight:bold; color:#a7f3d0;">Posez le téléphone sur le clavier du PC allumé</div>
+        <button id="btn-audio" class="btn btn-green" onclick="basculerStetho()">🎙️ Écouter Disque Dur & Ventilateur (5s)</button>
+        <div id="audio-action" class="action-box">
+            <strong>🔧 Action de Dépannage Mécanique :</strong><br>
+            En attente d'écoute acoustique...
+        </div>
+    </div>
+
+    <div id="p2" class="panel">
+        <select id="panne-type" onchange="afficherCommande()">
+            <option value="bsod">Écran Bleu Windows (INACCESSIBLE_BOOT / REGISTRE)</option>
+            <option value="data">Disque Dur Mourant : Sauver les Données Client</option>
+            <option value="hdd">Tête Disque Dur Collée (Cliquetis / Stiction)</option>
+            <option value="ram">PC Démarre Sans Image (Bips / RAM / Écran Noir)</option>
+        </select>
+        <div id="cmd-guide" class="action-box" style="font-family:monospace; color:#38bdf8;"></div>
+        <button class="btn" onclick="dicterProcedure()">🔊 Dicter la Procédure à Voix Haute (Mains Libres)</button>
+        <hr style="border-color:#1f2937; margin:12px 0;">
+        <input type="text" id="cli-nom" placeholder="Nom du Client">
+        <input type="text" id="cli-pc" placeholder="Modèle PC (ex: Lenovo ThinkPad, HP...)">
+        <input type="number" id="cli-prix" placeholder="Montant Réparation (FCFA)">
+        <button class="btn btn-green" onclick="envoyerRecuWhatsApp()">📲 Envoyer Rapport & Garantie sur WhatsApp</button>
+    </div>
+    <script>
+        let radarActif = false, stethoActif = false;
+        let dernierVerdict = "Diagnostic complet effectué";
+
+        function ouvrirOnglet(idx) {
+            document.querySelectorAll(".tab").forEach((t, i) => t.classList.toggle("active", i === idx));
+            document.querySelectorAll(".panel").forEach((p, i) => p.classList.toggle("active", i === idx));
+        }
+
+        function basculerRadar() {
+            radarActif = !radarActif;
+            const btn = document.getElementById("btn-mag");
+            btn.innerText = radarActif ? "⏹️ Arrêter le Radar" : "📡 Activer le Radar Sonore & Magnétique";
+            btn.className = radarActif ? "btn btn-red" : "btn";
+            if (window.AndroidTech) radarActif ? window.AndroidTech.startMag() : window.AndroidTech.stopMag();
+        }
+
+        window.onMagData = function(ut) {
+            const box = document.getElementById("mag-val");
+            const v = document.getElementById("mag-verdict");
+            box.innerText = Math.round(ut) + " µT";
+            if (ut > 220) {
+                box.style.borderColor = "#ef4444"; box.style.color = "#ef4444";
+                v.innerText = "🚨 COURT-CIRCUIT / SURCONSOMMATION DÉTECTÉE !";
+                dernierVerdict = "Court-circuit détecté (" + Math.round(ut) + " µT)";
+            } else if (ut >= 60) {
+                box.style.borderColor = "#10b981"; box.style.color = "#10b981";
+                v.innerText = "✅ COURANT ACTIF (Chargeur / Circuit Alimenté)";
+                dernierVerdict = "Alimentation OK (" + Math.round(ut) + " µT)";
+            } else {
+                box.style.borderColor = "#38bdf8"; box.style.color = "#38bdf8";
+                v.innerText = "⚪ AUCUN COURANT (Câble coupé ou hors tension)";
+            }
+        };
+
+        function basculerStetho() {
+            stethoActif = !stethoActif;
+            const btn = document.getElementById("btn-audio");
+            btn.innerText = stethoActif ? "⏹️ Arrêter l'Écoute" : "🎙️ Écouter Disque Dur & Ventilateur (5s)";
+            btn.className = stethoActif ? "btn btn-red" : "btn btn-green";
+            if (window.AndroidTech) stethoActif ? window.AndroidTech.startAudio() : window.AndroidTech.stopAudio();
+        }
+
+        window.onAudioData = function(db, pics) {
+            const box = document.getElementById("audio-val");
+            const act = document.getElementById("audio-action");
+            box.innerText = db + " dB • Pics: " + pics;
+            if (pics >= 4) {
+                box.style.borderColor = "#ef4444"; box.style.color = "#ef4444";
+                act.innerHTML = "🚨 <strong>CLIQUETIS MÉCANIQUE (Tête Disque Dur HS) :</strong><br>1. Ne forcez plus le démarrage.<br>2. Tapotez doucement le côté du disque à plat pour décoller la tête.<br>3. Clonez immédiatement les données vers un SSD.";
+                dernierVerdict = "Disque Dur mécanique défaillant (Cliquetis)";
+            } else if (db > 62) {
+                box.style.borderColor = "#f59e0b"; box.style.color = "#f59e0b";
+                act.innerHTML = "⚠️ <strong>SURCHAUFFE / VENTILATEUR ENCRASSÉ :</strong><br>Nettoyez la grille d'aération et remplacez la pâte thermique CPU.";
+                dernierVerdict = "Surchauffe / Ventilateur encrassé";
+            } else {
+                box.style.borderColor = "#10b981"; box.style.color = "#10b981";
+                act.innerHTML = "✅ <strong>MÉCANIQUE SAINE :</strong> Aucun bruit anormal détecté.";
+            }
+        };
+
+        const guides = {
+            bsod: "1. Démarrer en Invite de Commandes (Shift+F10)\n2. Taper : bootrec /fixmbr && bootrec /fixboot && bootrec /rebuildbcd\n3. Restaurer registre : copy C:\\Windows\\System32\\config\\RegBack\\* C:\\Windows\\System32\\config\\",
+            data: "1. Brancher clé USB ou carte SD (lettre E: ou D:)\n2. Taper : xcopy C:\\Users\\*\\Desktop E:\\Sauvegarde\\ /E /H /C /I\n3. Copier Documents : xcopy C:\\Users\\*\\Documents E:\\Sauvegarde\\ /E /H /C /I",
+            hdd: "1. Débrancher batterie et chargeur du PC.\n2. Maintenir le disque dur bien à plat horizontalement.\n3. Donner un choc sec latéral (pas vertical) avec le manche d'un tournevis pendant la mise sous tension pour libérer la tête.",
+            ram: "1. Retirer batterie + chargeur, appuyer 15s sur Power.\n2. Sortir les barrettes RAM et frotter les contacts dorés avec une gomme blanche.\n3. Tester une seule barrette à la fois sur chaque slot."
+        };
+
+        function afficherCommande() {
+            const val = document.getElementById("panne-type").value;
+            document.getElementById("cmd-guide").innerText = guides[val];
+        }
+
+        function dicterProcedure() {
+            const txt = document.getElementById("cmd-guide").innerText;
+            if (window.AndroidTech && window.AndroidTech.speak) window.AndroidTech.speak(txt);
+        }
+
+        function envoyerRecuWhatsApp() {
+            const nom = document.getElementById("cli-nom").value.trim() || "Client";
+            const pc = document.getElementById("cli-pc").value.trim() || "PC Portable";
+            const prix = document.getElementById("cli-prix").value.trim() || "5000";
+            const msg = [
+                "🛠️ *RAPPORT D'INTERVENTION INFORMATIQUE*",
+                "• *Client :* " + nom,
+                "• *Matériel :* " + pc,
+                "• *Diagnostic Mag-Check :* " + dernierVerdict,
+                "• *Montant :* " + prix + " FCFA",
+                "• *Technicien :* +227 96 73 52 54 (N'Guigmi)"
+            ].join("\n");
+            window.open("https://" + "wa.me/?text=" + encodeURIComponent(msg), "_blank");
+        }
+
+        afficherCommande();
+    </script>
+</body>
+</html>
