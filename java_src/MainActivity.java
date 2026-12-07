@@ -96,7 +96,7 @@ public class MainActivity extends BridgeActivity implements SensorEventListener 
     public class TechBridge {
         @JavascriptInterface public void startMag() {
             magRunning = true;
-            if (sensorManager != null && magSensor != null) sensorManager.registerListener(MainActivity.this, magSensor, SensorManager.SENSOR_DELAY_UI);
+            if (sensorManager != null && magSensor != null) { sensorManager.registerListener(MainActivity.this, magSensor, SensorManager.SENSOR_DELAY_UI); } else { runOnUiThread(() -> { if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().evaluateJavascript("if(window.onNoMagSensor) window.onNoMagSensor();", null); }); }
         }
         @JavascriptInterface public void stopMag() {
             magRunning = false;

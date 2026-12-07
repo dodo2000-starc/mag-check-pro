@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
@@ -106,12 +106,45 @@
             }
         };
 
+        window.onNoMagSensor = function() {
+            radarActif = false;
+            const btn = document.getElementById("btn-mag");
+            btn.innerText = "📡 Activer le Radar Sonore & Magnétique";
+            btn.className = "btn";
+            document.getElementById("mag-val").innerText = "Non équipé";
+            document.getElementById("mag-verdict").innerText = "⚠️ Ce téléphone n'a pas de capteur magnétique intégré. Utilisez l'onglet Disque & Ventilo ou Réparation.";
+        };
+
+        let stethoTimer = null;
         function basculerStetho() {
-            stethoActif = !stethoActif;
+            if (stethoActif) {
+                stethoActif = false;
+                clearInterval(stethoTimer);
+                if (window.AndroidTech) window.AndroidTech.stopAudio();
+                const btn = document.getElementById("btn-audio");
+                btn.innerText = "🎙️ Écouter Disque Dur & Ventilateur (5s)";
+                btn.className = "btn btn-green";
+                return;
+            }
+            stethoActif = true;
+            let sec = 5;
             const btn = document.getElementById("btn-audio");
-            btn.innerText = stethoActif ? "⏹️ Arrêter l'Écoute" : "🎙️ Écouter Disque Dur & Ventilateur (5s)";
-            btn.className = stethoActif ? "btn btn-red" : "btn btn-green";
-            if (window.AndroidTech) stethoActif ? window.AndroidTech.startAudio() : window.AndroidTech.stopAudio();
+            btn.className = "btn btn-red";
+            btn.innerText = "⏳ Analyse en cours... (" + sec + "s)";
+            if (window.AndroidTech) window.AndroidTech.startAudio();
+
+            stethoTimer = setInterval(() => {
+                sec--;
+                if (sec > 0) {
+                    btn.innerText = "⏳ Analyse en cours... (" + sec + "s)";
+                } else {
+                    clearInterval(stethoTimer);
+                    stethoActif = false;
+                    if (window.AndroidTech) window.AndroidTech.stopAudio();
+                    btn.className = "btn btn-green";
+                    btn.innerText = "✅ Analyse terminée • Recommencer (5s)";
+                }
+            }, 1000);
         }
 
         window.onAudioData = function(db, pics) {
